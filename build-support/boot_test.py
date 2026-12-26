@@ -50,7 +50,7 @@ def boot_test(qemu, kernel, output):
         messages = Queue()
         Thread(target=read_messages, args=(process.stdout, messages), daemon=True).start()
         try:
-            greeting = next_message(messages)
+            greeting = next_message(messages, timeout=45)
             version = greeting["QMP"]["version"]["qemu"]
             version_string = "{major}.{minor}.{micro}".format(**version)
             command(process, messages, "qmp_capabilities")
@@ -58,7 +58,7 @@ def boot_test(qemu, kernel, output):
             while monotonic() < deadline:
                 command(process, messages, "pmemsave", val=0xB8000, size=4000, filename=str(snapshot))
                 vga = snapshot.read_bytes()
-                if vga[:len(expected) * 2:2] == expected:
+                if vga[:len(expected) * 2:2] == expected and vga[160:188:2] == b"SimpleOS ready":
                     command(process, messages, "screendump", filename=str(screenshot))
                     result = f"QEMU {version_string} boot passed. VGA text: {expected.decode()}"
                     (output / "simpleos-boot.txt").write_text(result + "\n", encoding="utf-8")

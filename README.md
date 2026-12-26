@@ -24,3 +24,18 @@ The boot test starts an emulator and checks the kernel output. The three C trans
 ## Scope and limitations
 
 Use the PowerShell script rather than the empty Makefile. Object compilation alone does not validate the boot path.
+
+## Verify the text console
+
+The console handles line breaks, carriage returns, wrapping and scrolling. Run the PowerShell build first, then run these commands from the project root with Zig 0.13 on Windows.
+
+~~~powershell
+zig cc build-support/test_terminal.c -o build/test_terminal.exe
+./build/test_terminal.exe
+~~~
+
+The host test redirects VGA writes to a memory buffer and returns zero on success. Use the separate QEMU boot check above to verify the actual boot sequence.
+
+## Check the compiled entry point
+
+Install unicorn and pyelftools in a Python environment. After building, run python build-support/check_entry.py. It checks the Multiboot header and executes the compiled x86 code against emulated memory, including both VGA greeting rows. This does not exercise the QEMU loader or real hardware.
