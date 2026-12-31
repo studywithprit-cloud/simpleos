@@ -1,41 +1,25 @@
 # SimpleOS
 
-A small 32-bit kernel that writes directly to the VGA text buffer. Follow the transition from the boot entry point into C without a host operating system.
+[Try the browser terminal](https://kozmik-lojik-github-io.vercel.app/demos/simpleos/) · [Entry point](build-support/start.S) · [C terminal](src/kernel.c)
 
-**C · x86 assembly · PowerShell**
+How can a program display text before an operating system provides a console? This experimental 32-bit x86 kernel uses a Multiboot entry point to set up a stack and call C. Each cell of an 80 × 25 VGA text buffer stores a character and its color.
 
-## How it works
+## Build and check
 
-The Multiboot entry sets up the stack and calls the kernel in `src/kernel.c`. The BIOS code in `src/boot.asm` is a separate experiment. The PowerShell build script ties the kernel build together.
-
-## Run locally
-
-Use Windows PowerShell with Python, Zig and QEMU available. The repository excludes prebuilt images and local toolchains. Pass `-Zig` to the build script or `--qemu` to the boot test to select a local tool by path.
+Use PowerShell, Zig 0.13 and Python 3.11. Run in the repository root with an activated Python environment.
 
 ```powershell
 .\build.ps1
-python build-support/boot_test.py
+zig cc build-support/test_terminal.c -o build/test_terminal.exe
+.\build\test_terminal.exe
+python -m pip install unicorn pyelftools
+python build-support/check_entry.py
 ```
 
-## What to check
+The build produced a kernel ELF. The host console test returned zero. The emulated entry check wrote `Hello, kernel World!` and `SimpleOS ready` into VGA memory. These checks do not demonstrate a complete OS boot. For a separate loader test with QEMU installed, run `python build-support/boot_test.py`.
 
-The boot test starts an emulator and checks the kernel output. The three C translation units can also be compiled individually for the freestanding x86 target.
+## Scope and contribution
 
-## Scope and limitations
+The browser preview executes C terminal routines compiled to WebAssembly. It does not boot the x86 kernel. The BIOS experiment in src/boot.asm is separate from the Multiboot path.
 
-Use the PowerShell script rather than the empty Makefile. Object compilation alone does not validate the boot path.
-
-## Verify the text console
-
-The console handles line breaks, carriage returns, wrapping and scrolling. Run the PowerShell build first, then run these commands from the project root with Zig 0.13 on Windows.
-
-~~~powershell
-zig cc build-support/test_terminal.c -o build/test_terminal.exe
-./build/test_terminal.exe
-~~~
-
-The host test redirects VGA writes to a memory buffer and returns zero on success. Use the separate QEMU boot check above to verify the actual boot sequence.
-
-## Check the compiled entry point
-
-Install unicorn and pyelftools in a Python environment. After building, run python build-support/check_entry.py. It checks the Multiboot header and executes the compiled x86 code against emulated memory, including both VGA greeting rows. This does not exercise the QEMU loader or real hardware.
+This project comes from my earlier backups. Build verification and the browser preview were AI-assisted. I have not verified individual authorship of the original kernel and assembly files.
